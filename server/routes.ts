@@ -10,8 +10,12 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   // Setup Auth
-  await setupAuth(app);
-  registerAuthRoutes(app);
+  try {
+    await setupAuth(app);
+    registerAuthRoutes(app);
+  } catch (error) {
+    console.error("Failed to setup auth:", error);
+  }
 
   // Items API
   app.get(api.items.list.path, async (req, res) => {
