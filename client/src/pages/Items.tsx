@@ -4,19 +4,37 @@ import { ItemCard } from "@/components/ItemCard";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, FilterX } from "lucide-react";
+import { Search, FilterX, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Items() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"lost" | "found" | "returned" | undefined>(undefined);
   
-  // Debounce search could be added here for optimization
-  const { data: items, isLoading } = useItems({ search, status });
+  const { data: items, isLoading: isLoadingItems } = useItems({ search, status });
+
+  const aiSearchMutation = useMutation({
+    mutationFn: async (query: string) => {
+      const res = await apiRequest("POST", "/api/items/search", { query });
+      return res.json();
+    },
+  });
+
+  const handleAISearch = () => {
+    if (search.trim()) {
+      aiSearchMutation.mutate(search);
+    }
+  };
+
+  const displayItems = aiSearchMutation.data || items;
+  const isLoading = isLoadingItems || aiSearchMutation.isPending;
 
   const clearFilters = () => {
     setSearch("");
     setStatus(undefined);
+    aiSearchMutation.reset();
   };
 
   return (
@@ -27,14 +45,29 @@ export default function Items() {
       </div>
 
       <div className="flex flex-col md:flex-row gap-4 mb-8 items-end md:items-center">
-        <div className="relative flex-1 w-full">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Search by keywords..." 
-            className="pl-9 w-full bg-background"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+        <div className="relative flex-1 w-full flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search by keywords..." 
+              className="pl-9 w-full bg-background"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleAISearch()}
+            />
+          </div>
+          <Button 
+            onClick={handleAISearch} 
+            disabled={!search.trim() || aiSearchMutation.isPending}
+            className="bg-accent text-accent-foreground hover:bg-accent/90"
+          >
+            {aiSearchMutation.isPending ? (
+              <div className="h-4 w-4 animate-spin border-2 border-current border-t-transparent rounded-full mr-2" />
+            ) : (
+              <Sparkles className="mr-2 h-4 w-4" />
+            )}
+            AI Match
+          </Button>
         </div>
         
         <div className="w-full md:w-[200px]">
@@ -71,9 +104,9 @@ export default function Items() {
             </div>
           ))}
         </div>
-      ) : items && items.length > 0 ? (
+      ) : displayItems && displayItems.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {items.map((item) => (
+          {displayItems.map((item: any) => (
             <ItemCard key={item.id} item={item} />
           ))}
         </div>

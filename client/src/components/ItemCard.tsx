@@ -6,7 +6,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import type { Item } from "@shared/schema";
 
 interface ItemCardProps {
-  item: Item;
+  item: Item & { matchScore?: number; matchReason?: string };
 }
 
 export function ItemCard({ item }: ItemCardProps) {
@@ -47,7 +47,12 @@ export function ItemCard({ item }: ItemCardProps) {
             </div>
           )}
           
-          <div className="absolute top-3 right-3">
+          <div className="absolute top-3 right-3 flex flex-col items-end gap-2">
+            {item.matchScore !== undefined && item.matchScore > 0 && (
+              <Badge variant="secondary" className="bg-accent/90 text-accent-foreground border-accent shadow-sm backdrop-blur-sm animate-in fade-in zoom-in duration-500">
+                AI Match: {item.matchScore}%
+              </Badge>
+            )}
             <Badge className={`${config.color} border font-medium px-2.5 py-0.5 shadow-sm backdrop-blur-sm`}>
               <StatusIcon className="mr-1.5 h-3.5 w-3.5" />
               {config.label}
@@ -59,6 +64,11 @@ export function ItemCard({ item }: ItemCardProps) {
           <h3 className="line-clamp-1 font-display text-lg font-bold group-hover:text-primary transition-colors">
             {item.title}
           </h3>
+          {item.matchReason && (
+            <p className="text-[10px] text-accent font-semibold uppercase tracking-wider animate-in slide-in-from-left-2 duration-500">
+              {item.matchReason}
+            </p>
+          )}
         </CardHeader>
 
         <CardContent className="p-4 pt-0">
