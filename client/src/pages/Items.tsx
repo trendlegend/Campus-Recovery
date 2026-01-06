@@ -84,7 +84,7 @@ export default function Items() {
           </Select>
         </div>
 
-        {(search || status) && (
+        {(search || status || aiSearchMutation.data) && (
           <Button variant="ghost" onClick={clearFilters} className="px-3 text-muted-foreground">
             <FilterX className="mr-2 h-4 w-4" />
             Clear
@@ -115,7 +115,7 @@ export default function Items() {
           <Search className="h-12 w-12 mx-auto text-muted-foreground/30 mb-4" />
           <h3 className="text-lg font-semibold text-foreground">No items found</h3>
           <p className="text-muted-foreground">Try adjusting your search or filters.</p>
-          <Button variant="link" onClick={clearFilters} className="mt-2 text-primary">
+          <Button variant="ghost" onClick={clearFilters} className="mt-2 text-primary">
             Clear all filters
           </Button>
         </div>
