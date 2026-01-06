@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { matchItems } from "./gemini";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -100,6 +101,25 @@ export async function registerRoutes(
 
     await storage.deleteItem(id);
     res.sendStatus(204);
+  });
+
+  app.post(api.items.search.path, async (req, res) => {
+    try {
+      const { query } = api.items.search.input.parse(req.body);
+      // Fetch all items to compare (in a real app, we might filter by status or date first)
+      const allItems = await storage.getItems();
+      const matchedResults = await matchItems(query, allItems);
+      res.json(matchedResults);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      console.error("Search error:", err);
+      res.status(500).json({ message: "Search failed" });
+    }
   });
 
   return httpServer;

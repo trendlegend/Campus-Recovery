@@ -69,6 +69,17 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    search: {
+      method: 'POST' as const,
+      path: '/api/items/search',
+      input: z.object({
+        query: z.string(),
+      }),
+      responses: {
+        200: z.array(z.custom<typeof items.$inferSelect & { matchScore?: number; matchReason?: string }>()),
+        400: errorSchemas.validation,
+      },
+    },
   },
 };
 
